@@ -95,9 +95,9 @@
   .ibtn svg{width:20px;height:20px}
 
   /* overlays */
-  .overlay{position:fixed;inset:0;background:rgba(30,40,60,.45);display:grid;place-items:center;z-index:20;padding:16px}
+  .overlay{position:fixed;inset:0;background:rgba(30,40,60,.45);display:flex;z-index:20;padding:16px;overflow:auto}
   .hidden{display:none!important}
-  .modal{background:#fff;border-radius:24px;width:min(680px,100%);padding:28px 30px;box-shadow:0 20px 60px rgba(0,0,0,.2);animation:pop .3s ease}
+  .modal{margin:auto;background:#fff;border-radius:24px;width:min(680px,100%);padding:28px 30px;box-shadow:0 20px 60px rgba(0,0,0,.2);animation:pop .3s ease}
   @keyframes pop{from{transform:scale(.92);opacity:0}}
   .modal h1{text-align:center;color:var(--blue);font-size:2rem;font-weight:900;margin-bottom:18px}
   .steps{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:22px}
@@ -170,6 +170,44 @@
     .teams-setup{grid-template-columns:1fr}
     .vs{margin:0 auto}
     .final div{min-width:0;padding:10px 14px}
+  }
+
+  /* phones lying down (short screens) */
+  @media (max-height:500px) and (orientation:landscape){
+    .app{grid-template-rows:auto minmax(64px,21vh) 1fr auto;gap:6px;padding:0 10px 6px}
+    .top{margin:0 -10px;padding:4px 12px}
+    .team-score{font-size:.65rem}
+    .team-score .num{font-size:1.2rem}
+    .title{font-size:1rem}
+    .timer{font-size:.85rem;padding:2px 10px;top:4px}
+    .boards{gap:8px}
+    .board{padding:6px;gap:6px;border-radius:14px}
+    .qbox{min-height:0;padding:6px 8px;gap:2px;border-radius:10px}
+    .qbox .ins{font-size:.58rem}
+    .qbox .sen{font-size:1rem}
+    .opts{gap:5px}
+    .opt{padding:4px 8px;gap:6px;font-size:.9rem;border-radius:10px}
+    .opt .let{width:1.5em;height:1.5em}
+    .foot{gap:6px}
+    .ibtn{width:32px;height:32px;border-radius:9px}
+    .ibtn svg{width:16px;height:16px}
+    .overlay{padding:8px}
+    .modal{padding:12px 18px;border-radius:18px}
+    .modal h1{font-size:1.3rem;margin-bottom:6px}
+    .steps{margin-bottom:8px;gap:10px}
+    .step .dot{width:24px;height:24px;font-size:.75rem}
+    .steps .bar{margin-bottom:14px}
+    .modal h2{font-size:.95rem;margin-bottom:6px}
+    .times{gap:8px}
+    .tbtn{padding:8px;font-size:.9rem}
+    .tcard{padding:8px;gap:6px}
+    .tcard input{padding:6px}
+    .nav{margin-top:10px}
+    .btn{padding:9px}
+    .result .trophy{font-size:2.4rem}
+    .result .winner{font-size:1.5rem;margin:4px 0 10px}
+    .final b{font-size:1.6rem}
+    .final div{padding:6px 16px}
   }
 </style>
 </head>
