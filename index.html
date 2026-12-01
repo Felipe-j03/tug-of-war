@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tug of War">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Tug of War</title>
+<style>
+  :root{
+    --blue:#1683c9; --blue-dark:#0d5f96; --blue-soft:#e3f1fb; --blue-line:#8cc4ea;
+    --red:#e23b3b; --red-dark:#b42323; --red-soft:#fdeaea; --red-line:#f2a1a1;
+    --green:#22a65a; --green-soft:#e2f6ea; --green-line:#7fd3a2;
+    --ink:#1d2433; --muted:#6b7385; --line:#e2e7ef; --bg:#eef2f7; --card:#fff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;-webkit-text-size-adjust:100%}
+  body{font-family:"Nunito","Segoe UI Rounded","Segoe UI",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;overscroll-behavior:none}
+  button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}
+
+  .app{height:100vh;height:100dvh;padding-bottom:max(10px,env(safe-area-inset-bottom));display:grid;grid-template-rows:auto minmax(150px,33vh) 1fr auto;gap:10px;padding:0 14px 10px}
+
+  /* header */
+  .top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;background:#fff;margin:0 -14px;padding:8px 18px;border-bottom:1px solid var(--line)}
+  .team-score{display:flex;align-items:center;gap:12px;font-weight:800;font-size:clamp(.8rem,1.4vw,1rem);letter-spacing:.04em;text-transform:uppercase}
+  .team-score.blue{color:var(--blue)}
+  .team-score.red{color:var(--red);justify-content:flex-end}
+  .team-score .num{font-size:clamp(1.4rem,2.6vw,2rem);font-weight:900;min-width:1.2em;text-align:center;display:inline-block}
+  .bump{animation:bump .45s ease}
+  @keyframes bump{40%{transform:scale(1.5)}}
+  .title{font-weight:900;font-size:clamp(1.3rem,2.6vw,1.9rem);letter-spacing:.01em;color:var(--ink);display:flex;align-items:center;gap:8px}
+  .title .rope-ico{width:1.6em;height:1em}
+
+  /* scene */
+  .scene{position:relative;background:#fff;border-radius:18px;overflow:hidden}
+  .scene svg{width:100%;height:100%;display:block}
+  .timer{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:3;background:#fff;border:1px solid var(--line);box-shadow:0 4px 14px rgba(20,40,80,.08);border-radius:999px;padding:5px 18px;display:flex;align-items:center;gap:8px;font-weight:900;font-size:clamp(1.1rem,2.2vw,1.6rem);color:var(--blue);font-variant-numeric:tabular-nums}
+  .timer svg{width:1em;height:1em}
+  .timer.hurry{color:var(--red);animation:pulse 1s infinite}
+  @keyframes pulse{50%{transform:translateX(-50%) scale(1.08)}}
+
+  /* kids animation */
+  .pull{animation:tug .7s ease-in-out infinite alternate;transform-origin:0 0}
+  .d2{animation-delay:.2s}
+  @keyframes tug{from{transform:rotate(-4deg)}to{transform:rotate(-13deg)}}
+  .idle .pull{animation-duration:1.6s}
+  .yank .pull{animation:yank .22s ease-in-out 4 alternate}
+  @keyframes yank{from{transform:rotate(-8deg)}to{transform:rotate(-26deg)}}
+  .fall .pull{animation:none;transform:rotate(55deg) translate(6px,4px);transition:transform .7s cubic-bezier(.5,1.6,.5,1)}
+  .cheer .pull{animation:cheer .35s ease-in-out infinite alternate}
+  .cheer .d2{animation-delay:.17s}
+  @keyframes cheer{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-14px) rotate(3deg)}}
+  .sway{animation:sway 1.4s ease-in-out infinite alternate}
+  @keyframes sway{from{transform:translateX(-2px)}to{transform:translateX(2px)}}
+  #teams{transition:transform .6s cubic-bezier(.3,1.5,.5,1)}
+
+  /* panels */
+  .boards{display:grid;grid-template-columns:1fr 1fr;gap:12px;min-height:0}
+  .board{border:2px solid;border-radius:20px;padding:12px;display:grid;grid-template-rows:auto 1fr;gap:12px;min-height:0;background:#fff}
+  .board.blue{border-color:var(--blue-line)}
+  .board.red{border-color:var(--red-line)}
+  .qbox{border-radius:14px;padding:12px 16px;text-align:center;border:1px solid;min-height:clamp(84px,15vh,140px);display:flex;flex-direction:column;justify-content:center;gap:6px;transition:background .2s,color .2s}
+  .blue .qbox{background:var(--blue-soft);border-color:var(--blue-line);color:var(--blue)}
+  .red .qbox{background:var(--red-soft);border-color:var(--red-line);color:var(--red)}
+  .qbox .ins{font-size:clamp(.8rem,1.3vw,1rem);font-weight:800;text-transform:uppercase;letter-spacing:.05em;opacity:.8}
+  .qbox .sen{font-size:clamp(1.15rem,2.5vw,2rem);font-weight:800;line-height:1.25}
+  .qbox .blank{display:inline-block;min-width:2.6em;border-bottom:3px solid currentColor;margin:0 .1em;transform:translateY(-.15em);height:.9em}
+  .qbox.good{background:var(--green)!important;border-color:var(--green)!important;color:#fff!important}
+  .qbox.bad{background:var(--red-dark)!important;border-color:var(--red-dark)!important;color:#fff!important}
+  .qbox.wait .sen{opacity:.45}
+  .opts{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:10px;min-height:0}
+  .opt{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:8px 14px;font-size:clamp(1rem,2.1vw,1.65rem);font-weight:800;text-align:left;transition:transform .1s,background .2s,border-color .2s,opacity .2s;min-height:0}
+  .opt:hover{border-color:var(--blue-line)}
+  .red .opt:hover{border-color:var(--red-line)}
+  .opt:active{transform:scale(.97)}
+  .opt .let{flex:none;width:1.7em;height:1.7em;border-radius:50%;display:grid;place-items:center;font-size:.6em;font-weight:900;background:var(--bg)}
+  .blue .opt .let{color:var(--blue)}
+  .red .opt .let{color:var(--red)}
+  .opt .txt{flex:1;text-align:center;line-height:1.15}
+  .opt.correct{background:var(--green-soft);border-color:var(--green);color:#16743e}
+  .opt.correct .let{background:var(--green);color:#fff}
+  .opt.wrong{background:var(--red-soft);border-color:var(--red);color:var(--red-dark);animation:shake .35s}
+  .opt.wrong .let{background:var(--red);color:#fff}
+  .opt.dim{opacity:.45}
+  .opt:disabled{cursor:default}
+  @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+  /* footer */
+  .foot{display:flex;gap:8px}
+  .ibtn{width:44px;height:44px;border-radius:12px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;color:var(--blue);box-shadow:0 2px 8px rgba(20,40,80,.06)}
+  .ibtn:hover{background:var(--blue-soft)}
+  .ibtn svg{width:20px;height:20px}
+
+  /* overlays */
+  .overlay{position:fixed;inset:0;background:rgba(30,40,60,.45);display:grid;place-items:center;z-index:20;padding:16px}
+  .hidden{display:none!important}
+  .modal{background:#fff;border-radius:24px;width:min(680px,100%);padding:28px 30px;box-shadow:0 20px 60px rgba(0,0,0,.2);animation:pop .3s ease}
+  @keyframes pop{from{transform:scale(.92);opacity:0}}
+  .modal h1{text-align:center;color:var(--blue);font-size:2rem;font-weight:900;margin-bottom:18px}
+  .steps{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:22px}
+  .step{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.8rem;font-weight:800;color:var(--muted)}
+  .step .dot{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);font-weight:900;background:#fff}
+  .step.on .dot{background:var(--blue);border-color:var(--blue);color:#fff}
+  .step.done .dot{background:var(--blue-soft);border-color:var(--blue);color:var(--blue)}
+  .step.on,.step.done{color:var(--ink)}
+  .steps .bar{width:80px;height:2px;background:var(--line);margin-bottom:18px}
+  .steps .bar.on{background:var(--blue)}
+  .modal h2{text-align:center;font-size:1.2rem;font-weight:900;margin-bottom:14px}
+  .times{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .tbtn{position:relative;border:2px solid var(--line);border-radius:14px;padding:16px 8px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;background:#fff}
+  .tbtn svg{width:18px;height:18px;color:var(--blue)}
+  .tbtn.wide{grid-column:span 2}
+  .tbtn.sel{border-color:var(--blue);background:var(--blue-soft)}
+  .tbtn.sel::after{content:"✓";position:absolute;top:-9px;right:-9px;width:24px;height:24px;border-radius:50%;background:var(--blue);color:#fff;font-size:.8rem;display:grid;place-items:center}
+  .teams-setup{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center}
+  .tcard{border:2px solid;border-radius:16px;padding:16px;text-align:center;font-weight:900;display:flex;flex-direction:column;gap:10px}
+  .tcard.blue{border-color:var(--blue);color:var(--blue)}
+  .tcard.red{border-color:var(--red);color:var(--red)}
+  .tcard input{font:inherit;font-weight:800;text-align:center;border:1.5px solid var(--line);border-radius:12px;padding:10px;color:var(--ink);width:100%;outline:none}
+  .tcard input:focus{border-color:currentColor}
+  .tcard input::placeholder{color:#b8bfcb;opacity:1}
+  .vs{width:44px;height:44px;border-radius:50%;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center;font-weight:900}
+  .nav{display:grid;grid-template-columns:1fr 1.4fr;gap:14px;margin-top:24px}
+  .btn{border-radius:14px;padding:14px;font-weight:900;font-size:1rem;display:flex;align-items:center;justify-content:center;gap:8px}
+  .btn.ghost{border:1.5px solid var(--line);color:var(--muted);background:#fff}
+  .btn.primary{background:linear-gradient(180deg,#1b93dc,#0d6fb2);color:#fff;box-shadow:0 8px 20px rgba(13,111,178,.3)}
+  .btn.primary:hover{filter:brightness(1.06)}
+  .btn:disabled{visibility:hidden}
+
+  .count{position:fixed;inset:0;display:grid;place-items:center;z-index:15;pointer-events:none}
+  .count span{font-size:min(28vh,220px);font-weight:900;color:#fff;-webkit-text-stroke:6px var(--blue);text-shadow:0 10px 30px rgba(13,95,150,.35);animation:countpop .8s ease forwards}
+  @keyframes countpop{from{transform:scale(2.2);opacity:0}30%{transform:scale(1);opacity:1}to{transform:scale(.9);opacity:.9}}
+
+  .result{text-align:center}
+  .result .trophy{font-size:4rem;line-height:1}
+  .result .winner{font-size:clamp(1.8rem,4vw,2.6rem);font-weight:900;margin:8px 0 18px}
+  .final{display:flex;justify-content:center;gap:16px;margin-bottom:6px}
+  .final div{border-radius:16px;padding:12px 22px;min-width:140px;font-weight:800}
+  .final .b{background:var(--blue-soft);color:var(--blue)}
+  .final .r{background:var(--red-soft);color:var(--red)}
+  .final b{display:block;font-size:2.2rem;font-weight:900}
+  .confetti{position:fixed;inset:0;pointer-events:none;z-index:25;overflow:hidden}
+  .confetti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:3px;animation:drop linear forwards}
+  @keyframes drop{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="team-score blue"><span id="nameBlue">Blue team</span><span class="num" id="scoreBlue">0</span></div>
+    <div class="title">
+      <svg class="rope-ico" viewBox="0 0 48 30" aria-hidden="true"><path d="M2 17 Q24 21 46 17" stroke="#ba7517" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="9" cy="9" r="6" fill="#1683c9"/><circle cx="39" cy="9" r="6" fill="#e23b3b"/><path d="M24 19 l-4 9 h8z" fill="#e23b3b"/></svg>
+      Tug of War
+    </div>
+    <div class="team-score red"><span class="num" id="scoreRed">0</span><span id="nameRed">Red team</span></div>
+  </header>
+
+  <section class="scene idle" id="scene">
+    <div class="timer" id="timer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      <span id="timeText">01:00</span>
+    </div>
+    <svg viewBox="0 0 640 200" preserveAspectRatio="xMidYMax meet" aria-label="Two teams pulling a rope">
+      <defs>
+        <g id="kid">
+          <ellipse cx="2" cy="2" rx="26" ry="4" fill="#000" opacity=".07"/>
+          <path d="M-4 -30 L-15 -3" stroke="#444441" stroke-width="9" stroke-linecap="round"/>
+          <path d="M-2 -30 L13 -3" stroke="#444441" stroke-width="9" stroke-linecap="round"/>
+          <ellipse cx="-13" cy="0" rx="8" ry="4.5" fill="#2c2c2a"/>
+          <ellipse cx="17" cy="0" rx="8" ry="4.5" fill="#2c2c2a"/>
+          <path d="M0 -52 Q14 -48 27 -44" stroke="currentColor" stroke-width="7" stroke-linecap="round" fill="none"/>
+          <rect x="-14" y="-62" width="25" height="36" rx="12" fill="currentColor"/>
+          <path d="M-8 -58 v26" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="0" cy="-80" r="18" fill="#ffd7b5"/>
+          <path d="M-18 -82 A18 18 0 0 1 18 -82 Q0 -88 -18 -82Z" fill="var(--cap)"/>
+          <rect x="-18" y="-86" width="36" height="6" rx="3" fill="currentColor"/>
+          <path d="M-17 -84 l-13 -6 l3 9 z M-17 -82 l-12 4 l5 5 z" fill="currentColor"/>
+          <circle cx="6" cy="-78" r="2.6" fill="#2c2c2a"/>
+          <circle cx="13" cy="-78" r="2.6" fill="#2c2c2a"/>
+          <circle cx="7" cy="-79" r=".9" fill="#fff"/>
+          <circle cx="14" cy="-79" r=".9" fill="#fff"/>
+          <ellipse cx="3" cy="-71" rx="3.5" ry="2.2" fill="#f4c0d1"/>
+          <ellipse cx="16" cy="-71" rx="3" ry="2" fill="#f4c0d1"/>
+          <path d="M7 -70 q3.5 3 7 0" stroke="#2c2c2a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+          <path d="M-2 -49 Q12 -40 23 -44" stroke="currentColor" stroke-width="7" stroke-linecap="round" fill="none"/>
+          <circle cx="25" cy="-44" r="5.5" fill="#ffd7b5"/>
+        </g>
+      </defs>
+      <line x1="0" y1="184" x2="640" y2="184" stroke="#e6ebf2" stroke-width="2"/>
+      <line x1="230" y1="170" x2="230" y2="196" stroke="#8cc4ea" stroke-width="4" stroke-linecap="round"/>
+      <line x1="410" y1="170" x2="410" y2="196" stroke="#f2a1a1" stroke-width="4" stroke-linecap="round"/>
+      <line x1="320" y1="40" x2="320" y2="198" stroke="#9aa3b2" stroke-width="2" stroke-dasharray="6 5"/>
+      <g id="teams"><g class="sway">
+        <path d="M70 140 Q320 146 570 140" stroke="#ba7517" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+        <path d="M70 140 Q320 146 570 140" stroke="#fac775" stroke-width="1.6" fill="none" stroke-dasharray="4 5"/>
+        <path d="M320 143 l-9 20 h18 z" fill="#e23b3b"/>
+        <g id="kidsBlue">
+          <g transform="translate(175 184)" style="color:#2f8fd8;--cap:#0c447c"><g class="pull"><use href="#kid"/></g></g>
+          <g transform="translate(238 184)" style="color:#2f8fd8;--cap:#0c447c"><g class="pull d2"><use href="#kid"/></g></g>
+        </g>
+        <g id="kidsRed">
+          <g transform="translate(402 184) scale(-1 1)" style="color:#e24b4a;--cap:#791f1f"><g class="pull d2"><use href="#kid"/></g></g>
+          <g transform="translate(465 184) scale(-1 1)" style="color:#e24b4a;--cap:#791f1f"><g class="pull"><use href="#kid"/></g></g>
+        </g>
+      </g></g>
+    </svg>
+  </section>
+
+  <main class="boards">
+    <section class="board blue" id="boardBlue"></section>
+    <section class="board red" id="boardRed"></section>
+  </main>
+
+  <footer class="foot">
+    <button class="ibtn" id="btnHome" title="Home" aria-label="Home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>
+    </button>
+    <button class="ibtn" id="btnSound" title="Sound" aria-label="Sound on or off">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="waves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/><path id="mute" d="M16 9l5 6M21 9l-5 6" style="display:none"/></svg>
+    </button>
+    <button class="ibtn" id="btnFull" title="Full screen" aria-label="Full screen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    </button>
+  </footer>
+</div>
+
+<!-- setup -->
+<div class="overlay" id="setup">
+  <div class="modal">
+    <h1>Team setup</h1>
+    <div class="steps">
+      <div class="step on" id="st1"><div class="dot">1</div>Time</div>
+      <div class="bar" id="stBar"></div>
+      <div class="step" id="st2"><div class="dot">2</div>Teams</div>
+    </div>
+    <div id="page1">
+      <h2>Game time</h2>
+      <div class="times" id="times"></div>
+    </div>
+    <div id="page2" class="hidden">
+      <div class="teams-setup">
+        <div class="tcard blue">
+          <svg viewBox="0 0 24 24" width="26" height="26" style="margin:0 auto" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg>
+          Team 1<input id="inBlue" maxlength="18" placeholder="Blue team" autocomplete="off">
+        </div>
+        <div class="vs">VS</div>
+        <div class="tcard red">
+          <svg viewBox="0 0 24 24" width="26" height="26" style="margin:0 auto" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg>
+          Team 2<input id="inRed" maxlength="18" placeholder="Red team" autocomplete="off">
+        </div>
+      </div>
+    </div>
+    <div class="nav">
+      <button class="btn ghost" id="btnBack">‹ Back</button>
+      <button class="btn primary" id="btnNext">Next →</button>
+    </div>
+  </div>
+</div>
+
+<!-- result -->
+<div class="overlay hidden" id="resultBox">
+  <div class="modal result">
+    <div class="trophy" id="trophy">🏆</div>
+    <div class="winner" id="winnerText">Blue team wins!</div>
+    <div class="final">
+      <div class="b"><span id="fNameBlue">Blue team</span><b id="fScoreBlue">0</b></div>
+      <div class="r"><span id="fNameRed">Red team</span><b id="fScoreRed">0</b></div>
+    </div>
+    <div class="nav">
+      <button class="btn ghost" id="btnNew">New game</button>
+      <button class="btn primary" id="btnAgain">↻ Play again</button>
+    </div>
+  </div>
+</div>
+
+<div class="count hidden" id="count"></div>
+<div class="confetti" id="confetti"></div>
+
+<script>
+/* ===================== QUESTIONS =====================
+   i = instruction, s = sentence (null = only the instruction),
+   o = options, a = correct option, keep = keep option order */
+const QUESTIONS = [
+  {i:"Fill in the blank", s:"The doors in my house ___ made of wood.", o:["is","are","was","be"], a:"are"},
+  {i:"Choose the correct word", s:"There ___ three books on the table.", o:["is","are","am","be"], a:"are"},
+  {i:"Spot the error: which word is wrong?", s:"My brother and I is in the same class.", o:["brother","is","same","class"], a:"is", keep:true},
+  {i:"Choose the correct word", s:"They ___ happy.", o:["is","are","am","be"], a:"are"},
+  {i:"Fill in the blank", s:"I ___ excited about the trip.", o:["was","were","been","be"], a:"was"},
+  {i:"Fill in the blank", s:"We ___ late for school yesterday.", o:["was","were","are","is"], a:"were"},
+  {i:"Spot the error: which word is wrong?", s:"She were at school yesterday.", o:["She","were","school","yesterday"], a:"were", keep:true},
+  {i:"Choose the correct word", s:"They ___ at home last night.", o:["wasn't","weren't","isn't","not"], a:"weren't"},
+  {i:"Fill in the blank", s:"It ___ a beautiful night.", o:["was","were","be","been"], a:"was"},
+  {i:"Choose the correct verb form", s:"Yesterday we ___ pizza for dinner.", o:["eat","eated","ate","eating"], a:"ate"},
+  {i:"Spot the error: which word is wrong?", s:"She didn't went to school.", o:["She","didn't","went","school"], a:"went", keep:true},
+  {i:"Choose the correct verb form", s:"I ___ a new phone last week.", o:["buyed","bought","buy","buying"], a:"bought"},
+  {i:"Which word shows the past?", s:null, o:["tomorrow","yesterday","now","next week"], a:"yesterday"},
+  {i:"Which word shows the future?", s:null, o:["did","was","will","is"], a:"will"},
+  {i:"Which word shows the present?", s:null, o:["now","yesterday","last year","ago"], a:"now"},
+  {i:"Choose the correct verb form", s:"Look at the ___ window.", o:["broken","broke","break","breaked"], a:"broken"},
+  {i:"Fill in the blank", s:"I found my ___ phone under the bed.", o:["lost","lose","losed","losing"], a:"lost"},
+  {i:"Spot the error: which word is wrong?", s:"The wrote letter is on the table.", o:["wrote","letter","on","table"], a:"wrote", keep:true},
+  {i:"Fill in the blank", s:"Wood is the material ___ doors are made from.", o:["that","who","where","what"], a:"that"},
+  {i:"Fill in the blank", s:"This is the book ___ I told you about.", o:["who","which","where","when"], a:"which"},
+  {i:"Choose the correct verb form", s:"Glass is the material that windows are ___ from.", o:["make","made","making","makes"], a:"made"},
+  {i:"Spot the error: which word is wrong?", s:"The cake that she made it was good.", o:["cake","that","made","it"], a:"it", keep:true},
+  {i:"Fill in the blank", s:"I have a phone ___ takes great photos.", o:["who","which","where","what"], a:"which"},
+  {i:"Fill in the blank", s:"Paper is the material that books ___ made from.", o:["is","are","was","be"], a:"are"},
+  {i:"Choose the correct word", s:"I can ___ the sea.", o:["seeing","see","to see","sees"], a:"see"},
+  {i:"Choose the correct verb form", s:"You must ___ your homework.", o:["do","to do","doing","does"], a:"do"},
+  {i:"Spot the error: which word is wrong?", s:"She can swims very well.", o:["She","can","swims","well"], a:"swims", keep:true},
+  {i:"Choose the correct word", s:"We should ___ more.", o:["to study","studying","study","studies"], a:"study"},
+  {i:"Fill in the blank", s:"I went to the shop ___ some milk.", o:["buy","to buy","buying","bought"], a:"to buy"},
+  {i:"Choose the correct verb form", s:"I want ___ English very well.", o:["speak","speaking","to speak","spoke"], a:"to speak"},
+  {i:"Fill in the blank", s:"It is important ___ water every day.", o:["drink","to drink","drinking","drank"], a:"to drink"},
+  {i:"Fill in the blank", s:"Can I ask you ___ me?", o:["help","helping","to help","helped"], a:"to help"},
+  {i:"Choose the correct word", s:"I don't know what ___.", o:["do","to do","doing","did"], a:"to do"},
+  {i:"Fill in the blank", s:"This is the best time ___.", o:["practice","to practice","practicing","practiced"], a:"to practice"},
+  {i:"Fill in the blank", s:"___ old are you?", o:["Who","What","How","When"], a:"How"},
+  {i:"Fill in the blank", s:"___ is your teacher? – Mr. Brown.", o:["Who","What","Where","How"], a:"Who"},
+  {i:"Fill in the blank", s:"___ do you live? – In London.", o:["Where","When","Who","What"], a:"Where"},
+  {i:"Fill in the blank", s:"___ is your birthday? – In May.", o:["When","Where","Who","How"], a:"When"},
+  {i:"Choose the correct verb form", s:"By 8 p.m., I ___ TV for four hours.", o:["will been watching","will have been watching","will have be watching","will has been watching"], a:"will have been watching"},
+  {i:"Choose the correct word", s:"She will have been ___ for two hours when you come home.", o:["study","studying","studied","studies"], a:"studying"},
+];
+QUESTIONS.forEach((q,n)=>{ if(!q.o.includes(q.a)) console.error("Question "+(n+1)+": answer not in options"); });
+
+/* ===================== SETTINGS ===================== */
+const WIN_STEPS = 5;          // rope steps needed to win
+const STEP_PX = 18;           // rope movement per step (svg units)
+const NEXT_DELAY_OK = 1100;   // ms before next question after a right answer
+const NEXT_DELAY_BAD = 1700;  // ms before next question after a wrong answer
+const TIMES = [{t:60,l:"1 minute"},{t:180,l:"3 minutes"},{t:300,l:"5 minutes"},{t:600,l:"10 minutes"},{t:0,l:"Unlimited",wide:true}];
+
+/* ===================== HELPERS ===================== */
+const $ = id => document.getElementById(id);
+const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+const esc = s => s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt = s => String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+
+/* ===================== SOUND ===================== */
+let ctx=null, soundOn=true;
+function unlockAudio(){
+  try{
+    ctx = ctx || new (window.AudioContext||window.webkitAudioContext)();
+    if(ctx.state==="suspended") ctx.resume();
+  }catch(e){}
+}
+["touchstart","pointerdown","click"].forEach(ev=>document.addEventListener(ev,unlockAudio,{passive:true}));
+function tone(f,d,type="sine",delay=0,vol=.14){
+  if(!soundOn) return;
+  try{
+    unlockAudio();
+    const t=ctx.currentTime+delay, o=ctx.createOscillator(), g=ctx.createGain();
+    o.type=type; o.frequency.setValueAtTime(f,t);
+    g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+d);
+    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t+d+.02);
+  }catch(e){}
+}
+const sfx = {
+  ok(){tone(660,.12,"triangle");tone(990,.2,"triangle",.1)},
+  bad(){tone(200,.28,"square",0,.08);tone(150,.3,"square",.12,.08)},
+  tick(){tone(1100,.06,"sine",0,.08)},
+  go(){tone(880,.35,"triangle")},
+  win(){[523,659,784,1047].forEach((f,i)=>tone(f,.3,"triangle",i*.14))},
+};
+
+/* ===================== STATE ===================== */
+let duration=60, names={blue:"Blue team",red:"Red team"};
+let score, pos, timeLeft, elapsed, running=false, timerId=null, deck=[];
+const sides = {blue:{q:null,locked:true,el:$("boardBlue")}, red:{q:null,locked:true,el:$("boardRed")}};
+const pending = new Set();
+const later = (fn,ms) => { const id=setTimeout(()=>{pending.delete(id);fn()},ms); pending.add(id); };
+const clearLater = () => { pending.forEach(clearTimeout); pending.clear(); };
+
+function draw(side){
+  const other = sides[side==="blue"?"red":"blue"].q;
+  if(!deck.length) deck = shuffle(QUESTIONS.filter(q=>q!==other && q!==sides[side].q));
+  let idx = deck.findIndex(q=>q!==other);
+  if(idx<0) idx=0;
+  return deck.splice(idx,1)[0];
+}
+
+function renderPlaceholder(side){
+  sides[side].el.innerHTML = `<div class="qbox wait"><div class="sen">Question...</div></div><div class="opts"></div>`;
+}
+
+function renderQuestion(side){
+  const S=sides[side], q=draw(side);
+  S.q=q; S.locked=false;
+  const opts = q.keep ? q.o : shuffle(q.o);
+  const sen = q.s ? esc(q.s).replace("___",'<span class="blank"></span>') : null;
+  S.el.innerHTML = `
+    <div class="qbox">${sen ? `<div class="ins">${esc(q.i)}</div><div class="sen">${sen}</div>` : `<div class="sen">${esc(q.i)}</div>`}</div>
+    <div class="opts">${opts.map((o,k)=>`<button class="opt" data-v="${esc(o)}"><span class="let">${"ABCD"[k]}</span><span class="txt">${esc(o)}</span></button>`).join("")}</div>`;
+  S.el.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>answer(side,b)));
+}
+
+function answer(side,btn){
+  const S=sides[side];
+  if(!running || S.locked) return;
+  S.locked=true;
+  const ok = btn.dataset.v===S.q.a;
+  const box=S.el.querySelector(".qbox");
+  S.el.querySelectorAll(".opt").forEach(b=>{
+    b.disabled=true;
+    if(b.dataset.v===S.q.a) b.classList.add("correct");
+    else if(b===btn) b.classList.add("wrong");
+    else b.classList.add("dim");
+  });
+  box.classList.add(ok?"good":"bad");
+  const dir = side==="blue"?1:-1;
+  if(ok){
+    score[side]++; sfx.ok();
+    const n=$(side==="blue"?"scoreBlue":"scoreRed"); n.textContent=score[side];
+    n.classList.remove("bump"); void n.offsetWidth; n.classList.add("bump");
+    pos+=dir; yank(side);
+  } else {
+    sfx.bad(); pos-=dir; yank(side==="blue"?"red":"blue");
+  }
+  moveRope();
+  if(Math.abs(pos)>=WIN_STEPS){ finish(pos>0?"blue":"red"); return; }
+  later(()=>{ if(running) renderQuestion(side); }, ok?NEXT_DELAY_OK:NEXT_DELAY_BAD);
+}
+
+function yank(side){
+  const g=$(side==="blue"?"kidsBlue":"kidsRed");
+  g.classList.remove("yank"); void g.getBoundingClientRect(); g.classList.add("yank");
+  later(()=>g.classList.remove("yank"),900);
+}
+function moveRope(){ $("teams").style.transform=`translateX(${-pos*STEP_PX}px)`; }
+
+function setTimer(){
+  const t=$("timer");
+  if(duration){ $("timeText").textContent=fmt(timeLeft); t.classList.toggle("hurry",running && timeLeft<=10); }
+  else $("timeText").textContent="∞ "+fmt(elapsed);
+}
+
+function resetBoard(){
+  clearLater(); clearInterval(timerId); running=false;
+  score={blue:0,red:0}; pos=0; timeLeft=duration; elapsed=0; deck=shuffle(QUESTIONS);
+  sides.blue.q=sides.red.q=null;
+  $("scoreBlue").textContent=0; $("scoreRed").textContent=0;
+  $("nameBlue").textContent=names.blue; $("nameRed").textContent=names.red;
+  ["kidsBlue","kidsRed"].forEach(id=>$(id).classList.remove("fall","cheer","yank"));
+  $("scene").classList.add("idle");
+  $("timer").classList.remove("hurry");
+  moveRope(); setTimer();
+  renderPlaceholder("blue"); renderPlaceholder("red");
+}
+
+function startGame(){
+  resetBoard();
+  const c=$("count"); c.classList.remove("hidden");
+  const seq=["3","2","1","Go!"];
+  seq.forEach((s,k)=>later(()=>{
+    c.innerHTML=`<span>${s}</span>`;
+    k<3?sfx.tick():sfx.go();
+  },k*800));
+  later(()=>{
+    c.classList.add("hidden"); c.innerHTML="";
+    running=true; $("scene").classList.remove("idle");
+    renderQuestion("blue"); renderQuestion("red");
+    timerId=setInterval(()=>{
+      if(duration){
+        timeLeft--; if(timeLeft<=10 && timeLeft>0) sfx.tick();
+        setTimer();
+        if(timeLeft<=0) finish(pos>0?"blue":pos<0?"red":score.blue>score.red?"blue":score.red>score.blue?"red":null);
+      } else { elapsed++; setTimer(); }
+    },1000);
+  },seq.length*800);
+}
+
+function finish(winner){
+  running=false; clearInterval(timerId); clearLater(); setTimer();
+  Object.values(sides).forEach(S=>{S.locked=true;S.el.querySelectorAll(".opt").forEach(b=>b.disabled=true)});
+  if(winner){
+    const loser = winner==="blue"?"red":"blue";
+    $(winner==="blue"?"kidsBlue":"kidsRed").classList.add("cheer");
+    $(loser==="blue"?"kidsBlue":"kidsRed").classList.add("fall");
+    if(Math.abs(pos)<WIN_STEPS){ pos = winner==="blue"?WIN_STEPS:-WIN_STEPS; moveRope(); }
+    sfx.win();
+  }
+  setTimeout(()=>{
+    $("trophy").textContent = winner ? "🏆" : "🤝";
+    $("winnerText").textContent = winner ? names[winner]+" wins!" : "It's a draw!";
+    $("winnerText").style.color = winner==="blue"?"var(--blue)":winner==="red"?"var(--red)":"var(--ink)";
+    $("fNameBlue").textContent=names.blue; $("fNameRed").textContent=names.red;
+    $("fScoreBlue").textContent=score.blue; $("fScoreRed").textContent=score.red;
+    $("resultBox").classList.remove("hidden");
+    if(winner) confetti(winner);
+  },1300);
+}
+
+function confetti(winner){
+  const box=$("confetti"), cols = winner==="blue"?["#1683c9","#8cc4ea","#fac775","#22a65a"]:["#e23b3b","#f2a1a1","#fac775","#22a65a"];
+  box.innerHTML="";
+  for(let k=0;k<90;k++){
+    const i=document.createElement("i");
+    i.style.left=Math.random()*100+"vw"; i.style.background=cols[k%cols.length];
+    i.style.animationDuration=(2+Math.random()*2.5)+"s"; i.style.animationDelay=Math.random()*.8+"s";
+    box.appendChild(i);
+  }
+  setTimeout(()=>box.innerHTML="",5500);
+}
+
+/* ===================== SETUP ===================== */
+let page=1;
+$("times").innerHTML = TIMES.map(o=>`<button class="tbtn${o.wide?" wide":""}${o.t===duration?" sel":""}" data-t="${o.t}">${o.t
+  ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
+  : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6.5 8.5a3.5 3.5 0 1 0 0 7c3 0 8-7 11-7a3.5 3.5 0 1 1 0 7c-3 0-8-7-11-7z"/></svg>'}${o.l}</button>`).join("");
+$("times").querySelectorAll(".tbtn").forEach(b=>b.addEventListener("click",()=>{
+  duration=+b.dataset.t; $("times").querySelectorAll(".tbtn").forEach(x=>x.classList.toggle("sel",x===b));
+  timeLeft=duration; elapsed=0; setTimer();
+}));
+function showPage(p){
+  page=p;
+  $("page1").classList.toggle("hidden",p!==1); $("page2").classList.toggle("hidden",p!==2);
+  $("st1").className="step "+(p===1?"on":"done"); $("st1").querySelector(".dot").textContent=p===1?"1":"✓";
+  $("st2").className="step "+(p===2?"on":""); $("stBar").classList.toggle("on",p===2);
+  $("btnBack").disabled = p===1;
+  $("btnNext").innerHTML = p===1 ? "Next →" : "▶ Start";
+}
+function openSetup(){ resetBoard(); showPage(1); $("resultBox").classList.add("hidden"); $("setup").classList.remove("hidden"); }
+$("btnBack").onclick=()=>showPage(1);
+$("btnNext").onclick=()=>{
+  if(page===1){ showPage(2); return; }
+  names.blue=$("inBlue").value.trim()||"Blue team";
+  names.red=$("inRed").value.trim()||"Red team";
+  $("setup").classList.add("hidden");
+  startGame();
+};
+["inBlue","inRed"].forEach(id=>$(id).addEventListener("keydown",e=>{ if(e.key==="Enter") $("btnNext").click(); }));
+$("btnAgain").onclick=()=>{ $("resultBox").classList.add("hidden"); startGame(); };
+$("btnNew").onclick=openSetup;
+$("btnHome").onclick=()=>{ if(running && !confirm("End this game?")) return; openSetup(); };
+$("btnSound").onclick=()=>{ soundOn=!soundOn; $("waves").style.display=soundOn?"":"none"; $("mute").style.display=soundOn?"none":""; };
+$("btnFull").onclick=()=>{
+  const d=document, el=d.documentElement;
+  if(d.fullscreenElement||d.webkitFullscreenElement) (d.exitFullscreen||d.webkitExitFullscreen).call(d);
+  else (el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el);
+};
+if(!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen)) $("btnFull").style.display="none";
+
+openSetup();
+</script>
+</body>
+</html>
